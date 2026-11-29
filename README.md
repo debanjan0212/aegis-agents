@@ -6,8 +6,8 @@ The Aegis agents, grouped into squads, each agent with one job.
 > Nothing runs from here yet. Today this code lives in `aegis/agents/` in aegis-war-room (all but the defender and Code Guard), and `runbooks/`.
 
 Part of the Aegis family: [aegis-war-room](https://github.com/debanjan0212/aegis-war-room) (the orchestrator, and the family's front door) ·
-[aegis-infra](https://github.com/debanjan0212/aegis-infra) · [aegis-deploy](https://github.com/debanjan0212/aegis-deploy) ·
-[aegis-pipelines](https://github.com/debanjan0212/aegis-pipelines). How they fit together:
+[aegis-web](https://github.com/debanjan0212/aegis-web) (the sign-in console) · [aegis-infra](https://github.com/debanjan0212/aegis-infra) ·
+[aegis-deploy](https://github.com/debanjan0212/aegis-deploy) · [aegis-pipelines](https://github.com/debanjan0212/aegis-pipelines). How they fit together:
 [debanjan0212.github.io](https://debanjan0212.github.io/architecture/).
 
 ## When it starts
@@ -49,3 +49,5 @@ Each squad runs as its own service with its own identity, a squad can be release
 - The design, step by step: [BLUEPRINT §2.8](https://github.com/debanjan0212/aegis-war-room/blob/main/docs/BLUEPRINT.md#28-aegis-agents-the-squads)
 - Where it fits and when: [ROADMAP](https://github.com/debanjan0212/aegis-war-room/blob/main/docs/ROADMAP.md)
 - The order the repositories are built in: [BLUEPRINT §3.1](https://github.com/debanjan0212/aegis-war-room/blob/main/docs/BLUEPRINT.md#31-the-order-to-build-in)
+
+MIT licence.
