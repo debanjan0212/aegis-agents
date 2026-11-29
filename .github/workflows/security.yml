@@ -1,0 +1,28 @@
+# The shared security checks from aegis-pipelines: workflow audit, secret scan over the full history,
+# Trivy, Bandit and pip-audit on the Python, and CodeQL.
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    permissions:
+      contents: read
+      security-events: write # the called workflow publishes Trivy and CodeQL results
+    uses: debanjan0212/aegis-pipelines/.github/workflows/security.yml@ecfdc7449b0ddd1359cda91a57544810aa22d4f9 # v0.1.0
+    with:
+      python-paths: aegis_agents tests
+      python-locks: requirements.lock
+      codeql-languages: '["python","actions"]'

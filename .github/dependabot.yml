@@ -1,0 +1,12 @@
+# Dependabot opens a pull request when a pinned action or the shared workflows have an update.
+# The Python lock file is rebuilt by hand with `make lock`; the weekly security run says when it must be.
+# The pins in requirements-aegis.txt are moved by hand, on purpose.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # wait a week before proposing a new release, so a bad one has time to be caught and pulled
+    cooldown:
+      default-days: 7
