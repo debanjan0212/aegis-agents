@@ -27,6 +27,7 @@ class Settings:
     read_tools: str = "http://127.0.0.1:8082"
     change_tools: str = ""  # empty: this installation cannot change anything
     issuer: str = ""
+    token_url: str = ""  # where to get our own token, when a pod cannot reach the issuer's public address
     client_id: str = "aegis-agents"
     client_secret_file: str = ""
     policy: str = ""
@@ -44,6 +45,7 @@ class Settings:
             read_tools=env("CONNECTORS_READ_URL", cls.read_tools).rstrip("/"),
             change_tools=env("CONNECTORS_CHANGE_URL", "").rstrip("/"),
             issuer=env("AEGIS_ISSUER", "").rstrip("/"),
+            token_url=env("AEGIS_TOKEN_URL", ""),
             client_id=env("AEGIS_CLIENT_ID", cls.client_id),
             client_secret_file=env("AEGIS_CLIENT_SECRET_FILE", ""),
             policy=env("AEGIS_POLICY", ""),
@@ -75,9 +77,11 @@ class OwnToken:
     def _renew(self) -> None:
         try:
             if not self._endpoint:
-                found = self.http.get(f"{self.settings.issuer}/.well-known/openid-configuration").json()
-                endpoint = str(found.get("token_endpoint", ""))
-                if not SAFE_URL.match(endpoint):
+                endpoint = self.settings.token_url
+                if not endpoint:
+                    found = self.http.get(f"{self.settings.issuer}/.well-known/openid-configuration").json()
+                    endpoint = str(found.get("token_endpoint", ""))
+                if not SAFE_URL.match(endpoint):  # the client secret is about to be sent there
                     raise Unavailable("sign-in: the identity provider's token address is not https")
                 self._endpoint = endpoint
             form = {
