@@ -9,10 +9,11 @@ import os
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx2 as httpx
-from aegis_contracts import Event, Tool, ToolCall, ToolResult
+from aegis_contracts import Event, Run, Tool, ToolCall, ToolResult
 from aegis_contracts.identity import SAFE_URL
 
 
@@ -32,6 +33,7 @@ class Settings:
     client_secret_file: str = ""
     policy: str = ""
     approval_private_key_file: str = ""
+    risk_rules: str = ""  # the Janus rules file. Empty: the default pack
     max_steps: int = 8
     minutes_to_wait_for_a_person: float = 10
     runs_at_once: int = 8
@@ -50,6 +52,7 @@ class Settings:
             client_secret_file=env("AEGIS_CLIENT_SECRET_FILE", ""),
             policy=env("AEGIS_POLICY", ""),
             approval_private_key_file=env("AEGIS_APPROVAL_PRIVATE_KEY_FILE", ""),
+            risk_rules=env("AEGIS_RISK_RULES", ""),
             max_steps=int(env("AGENTS_MAX_STEPS", "8")),
             minutes_to_wait_for_a_person=float(env("AGENTS_APPROVAL_MINUTES", "10")),
         )
@@ -125,6 +128,18 @@ class Outside:
         if answer.status_code != 201:
             raise Unavailable(f"the flight recorder answered HTTP {answer.status_code}")
         return Event.model_validate(answer.json())
+
+    def failed_lately(self, tenant: str) -> int:
+        """How many of the tenant's runs from the last hour ended in failure. One of the facts behind the risk of a change."""
+        answer = self._send("the flight recorder", "GET", f"{self.settings.clio}/v1/runs", tenant, params={"limit": 200})
+        if answer.status_code != 200:
+            raise Unavailable(f"the flight recorder answered HTTP {answer.status_code}")
+        try:
+            runs = [Run.model_validate(run) for run in answer.json().get("runs", [])]
+        except ValueError as err:
+            raise Unavailable("the flight recorder's list of runs was not in a shape this service understands") from err
+        hour_ago = datetime.now(UTC) - timedelta(hours=1)
+        return sum(1 for run in runs if run.status == "failed" and run.started > hour_ago)
 
     def tools(self, tenant: str) -> dict[str, tuple[Tool, str]]:
         """Every tool on offer, with the address of the copy that runs it."""

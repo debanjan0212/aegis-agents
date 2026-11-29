@@ -1,3 +1,4 @@
 # The other Aegis packages this one needs, each pinned to one commit. Installed with --no-deps after the hashed lock file.
 aegis-contracts @ https://github.com/debanjan0212/aegis-contracts/archive/d67d4bc93a25dc237c56c4434d7e98e1add30613.tar.gz
 aegis-guard @ https://github.com/debanjan0212/aegis-guard/archive/e10cc63d372f16b5b6fd76d1c1a6790a70295cd9.tar.gz
+janus-change-risk @ https://github.com/debanjan0212/janus-change-risk/archive/a2cb97c6943dff0eb68771a591170e0a602e929a.tar.gz

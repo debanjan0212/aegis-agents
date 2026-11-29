@@ -78,11 +78,13 @@ def says(text):
 LIST_PODS = {"name": "kubernetes.list_pods", "description": "List pods", "effect": "read"} | {
     "parameters": {"type": "object", "properties": {"namespace": {"type": "string"}}, "required": ["namespace"]}
 }
+LIST_DEPLOYMENTS = LIST_PODS | {"name": "kubernetes.list_deployments", "description": "List deployments"}
 RESTART = {"name": "kubernetes.restart_deployment", "description": "Restart a deployment", "effect": "change", "parameters": {}}
 RULES = Policy.model_validate(
     {
         "tools": {
             "kubernetes.list_pods": {"enabled": True, "allow": {"namespace": ["shop"]}},
+            "kubernetes.list_deployments": {"enabled": True, "allow": {"namespace": ["shop"]}},
             "kubernetes.restart_deployment": {"enabled": True, "risk": "medium", "allow": {"namespace": ["shop"]}},
         },
         "protected": ["kube-system"],
@@ -102,12 +104,16 @@ class World:
         self.hold_the_model = threading.Event()
         self.hold_the_model.set()
         self.events = []
+        self.runs = []  # what the recorder lists as the tenant's runs
+        self.deployments = "cart  ready 2/2  images shop/cart:1.4\ncheckout  ready 0/1  images shop/checkout:2.0"
         self.changes = []  # calls the change tools really carried out
         self.public_key = public_key
 
         def recorder(method, path, headers, body):
             if self.recorder_down:
                 return 503, {}
+            if method == "GET":
+                return 200, {"runs": self.runs}
             self.events.append(body | {"seq": len(self.events) + 1})
             return 201, self.events[-1]
 
@@ -120,9 +126,11 @@ class World:
 
         def read_tools(method, path, headers, body):
             if method == "GET":
-                return 200, {"tools": [LIST_PODS]}
+                return 200, {"tools": [LIST_PODS, LIST_DEPLOYMENTS]}
             if self.read_status != 200:
                 return self.read_status, {"error": {"message": "the policy does not allow this call"}}
+            if path.endswith("/kubernetes.list_deployments"):
+                return 200, {"call_id": body["call"]["id"], "ok": True, "content": self.deployments}
             content = "cart-5c9d  Running  ready 1/1\ncheckout-7d9f  Running (CrashLoopBackOff)  ready 0/1  restarts 14"
             set_aside = [{"text": PLANTED, "reasons": ["tries to override instructions"]}]
             return 200, {"call_id": body["call"]["id"], "ok": True, "content": content, "quarantined": set_aside}
@@ -161,6 +169,9 @@ class World:
         self.secret = "client-" + "s" * 24
         (tmp_path / "client-secret").write_text(self.secret + "\n")
         (tmp_path / "approval-private.pem").write_text(private_key)
+        # The same answer at any hour and on any day: every hour is a working hour in these rules.
+        hours = "working_hours: {start: 0, end: 24, days: [0, 1, 2, 3, 4, 5, 6]}"
+        (tmp_path / "risk.yaml").write_text("tools: {kubernetes.restart_deployment: 20}\nsensitive: [prod*]\n" + hours)
         self.settings = Settings(
             iris=self.model.url,
             clio=self.recorder.url,
@@ -169,6 +180,7 @@ class World:
             issuer=keycloak.issuer,
             client_secret_file=str(tmp_path / "client-secret"),
             approval_private_key_file=str(tmp_path / "approval-private.pem"),
+            risk_rules=str(tmp_path / "risk.yaml"),
             minutes_to_wait_for_a_person=0.5,
         )
 
