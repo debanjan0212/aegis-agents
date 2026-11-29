@@ -1,0 +1,9 @@
+# Only what the build needs is handed to Docker. Everything else stays out.
+*
+!requirements.lock
+!requirements-run.lock
+!requirements-aegis.txt
+!pyproject.toml
+!README.md
+!aegis_agents
+**/__pycache__

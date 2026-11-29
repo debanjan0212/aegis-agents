@@ -170,3 +170,26 @@ def test_only_so_many_runs_at_once(world, keycloak, reader):
                 break
         else:
             raise AssertionError("the slot was never given back")
+
+
+def test_its_own_token_can_come_from_an_inside_address_and_never_over_plain_http(world, keycloak, reader):
+    from aegis_contracts.identity import Door
+    from aegis_contracts.testing import AUDIENCE
+    from fastapi.testclient import TestClient
+
+    from aegis_agents.app import create_app
+    from tests.conftest import RULES
+
+    keycloak.claims_to_publish = {}  # the provider no longer says where tokens come from: only the setting does
+    world.settings.token_url = world.tokens.url + "/inside/token"
+    with TestClient(create_app(world.settings, Door(keycloak.issuer, AUDIENCE), RULES), client=("10.0.0.7", 40000)) as agents:
+        assert ask(agents, reader).status_code == 202
+        world.until("answer")
+    assert world.tokens.requests[0][1] == "/inside/token"
+
+    world.events.clear()
+    world.settings.token_url = "http://keycloak.identity.svc:8080/token"  # noqa: S105 - an address, not a secret
+    with TestClient(create_app(world.settings, Door(keycloak.issuer, AUDIENCE), RULES), client=("10.0.0.7", 40000)) as agents:
+        refused = ask(agents, reader)
+    assert refused.status_code == 503 and "token address is not https" in refused.json()["error"]["message"]
+    assert len(world.tokens.requests) == 1, "the client secret was not sent anywhere"
