@@ -1,0 +1,21 @@
+# Lint and run the tests (against stand-ins for the model, the recorder and the tools that really listen on the runner) on the oldest and newest Python we support.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and tests
+    uses: debanjan0212/aegis-pipelines/.github/workflows/python-ci.yml@ecfdc7449b0ddd1359cda91a57544810aa22d4f9 # v0.1.0
+    with:
+      python-versions: '["3.11","3.13"]'
