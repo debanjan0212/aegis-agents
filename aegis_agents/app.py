@@ -21,6 +21,7 @@ from aegis_contracts.identity import Door, NotAllowed
 from aegis_guard import policy
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
+from janus_risk import risk as janus
 from pydantic import BaseModel, Field, ValidationError
 
 from .ask import Run, WaitingRoom, run_ask
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None, door: Door | None = None, rules
     settings = settings or Settings.from_environment()
     door = door or Door.from_environment()
     rules = rules or policy.load(settings.policy or None)
+    risk_rules = janus.load(settings.risk_rules or None)
     private_key = ""
     if settings.change_tools:
         if not settings.approval_private_key_file or not Path(settings.approval_private_key_file).is_file():
@@ -118,7 +120,7 @@ def create_app(settings: Settings | None = None, door: Door | None = None, rules
 
         def work() -> None:
             try:
-                run_ask(run, state.outside, rules, private_key, room, settings)
+                run_ask(run, state.outside, rules, private_key, room, settings, risk_rules)
             except Exception:  # noqa: BLE001 - a worker must never die silently
                 log.exception("run %s stopped on an unexpected error", run.id)
             finally:

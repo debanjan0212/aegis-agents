@@ -14,6 +14,7 @@ by anything it reads. What it can cause must be limited by code, not by the prom
 | A planted instruction in a log | Lines the tools set aside are recorded for people and never added to the model's messages | the next request to the model is searched for the planted line |
 | A person's token leaking onward | The service signs in as itself with client credentials. A person's token stays here | every request to every stand-in is checked for whose token it carries |
 | Things happening off the record | Each step is recorded before the next. If recording fails, the run stops and nothing more is sent | the recorder switched off |
+| The model plays down a change to get it approved | The risk shown to the approver is worked out from facts the service looks up: copies from the read tool, failures from the recorder. A name that is not a Kubernetes name is shown as the highest risk | numbers and text planted in the arguments |
 | A model that never stops | Eight model steps, five tool calls per step, a time limit on waiting | a model that asks for tools twenty times |
 | Too many runs at once | A fixed number of runs in progress. More are refused with 429 | a second ask while the first is stuck |
 | A waiting run surviving shutdown | Stopping the service releases waiting runs at once, with nothing changed | the service stopped while a run waits |

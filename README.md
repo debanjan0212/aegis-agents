@@ -87,6 +87,7 @@ Start it with `python -m aegis_agents` and these settings:
 | `CONNECTORS_CHANGE_URL` | Where the change tools are. Leave empty and nothing can be changed | empty |
 | `AEGIS_APPROVAL_PRIVATE_KEY_FILE` | The key that signs approvals. Needed when the line above is set | none |
 | `AEGIS_POLICY` | The policy file. The same file the tools use | aegis-guard's default |
+| `AEGIS_RISK_RULES` | The rules [janus-change-risk](https://github.com/debanjan0212/janus-change-risk) scores a change with | its default pack |
 | `AEGIS_ISSUER`, `AEGIS_AUDIENCE`, `AEGIS_SERVICES` | Sign-in, the same in every Aegis service | empty issuer: this machine only |
 | `AEGIS_JWKS_URL` | Where to fetch the sign-in keys from inside, when a pod cannot reach the address the tokens carry. Must be `https` | fetched from the issuer |
 | `AEGIS_CLIENT_ID`, `AEGIS_CLIENT_SECRET_FILE` | This service's own sign-in | `aegis-agents`, none |
@@ -103,6 +104,12 @@ Start it with `python -m aegis_agents` and these settings:
 
 The fingerprint is in the run's `approval_wanted` step, next to the tool, the arguments, the risk and the checks.
 Show those to the admin: they are approving exactly that.
+
+The risk in that step comes from janus-change-risk: a level, a score out of 100 and the reasons, such as "only one copy
+runs". The service looks up the facts itself. It reads the deployment's copies with the read tool (that look is in the
+record under the name `janus`), counts the tenant's failed runs in the last hour from the flight recorder, and remembers
+how often the same change was approved in the last hour. None of these facts comes from the model. The risk is advice for the
+person. A low score still waits for them.
 
 ## The container image
 
@@ -147,3 +154,6 @@ The prompt is a file, [`aegis_agents/prompts/ask.md`](aegis_agents/prompts/ask.m
 - **Answers arrive whole**, not word by word. Steps appear in the record as they happen.
 - **The other agents** from aegis-war-room (triage, planner, verifier and the rest) have not moved here yet.
 - **A different person must approve.** Today the admin who asked may approve their own change.
+- **The risk knows one kind of change.** Copies are looked up for a deployment restart only, and read from the text the
+  read tool prints. If that text changes shape, the risk says "nobody checked" until this service follows.
+- **The count of recent approvals is in memory.** A restart of the service forgets it.

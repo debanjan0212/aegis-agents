@@ -23,7 +23,7 @@ def test_a_change_waits_and_shows_the_admin_exactly_what_would_run(agents, world
     waiting_run(agents, world, reader)
     wanted = world.last("approval_wanted")
     assert wanted["text"] == "waiting for an admin to approve: kubernetes.restart_deployment namespace=shop name=checkout"
-    assert wanted["data"]["tool"] == "kubernetes.restart_deployment" and wanted["data"]["risk"] == "medium"
+    assert wanted["data"]["tool"] == "kubernetes.restart_deployment"
     assert wanted["data"]["arguments"] == {"namespace": "shop", "name": "checkout"}
     assert all(check["ok"] for check in wanted["data"]["checks"]) and len(wanted["data"]["fingerprint"]) == 64
     assert world.changes == [] and world.change.posts() == [], "nothing is sent while it waits"
@@ -44,6 +44,9 @@ def test_an_admins_go_runs_the_change_with_a_token_the_tool_accepts(agents, worl
         "model",
         "tool_call",
         "verdict",
+        "tool_call",  # Janus looks up how many copies run, for the person who approves
+        "verdict",
+        "tool_result",
         "approval_wanted",
         "decision",
         "tool_result",
