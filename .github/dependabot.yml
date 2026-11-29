@@ -10,3 +10,14 @@ updates:
     # wait a week before proposing a new release, so a bad one has time to be caught and pulled
     cooldown:
       default-days: 7
+  # the two base images in the Dockerfile, which are pinned to exact builds
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Stay on Python 3.13. The image the service runs on is fixed to 3.13 by its base, so the build image must not move alone.
+      - dependency-name: "library/python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

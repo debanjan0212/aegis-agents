@@ -102,6 +102,19 @@ Start it with `python -m aegis_agents` and these settings:
 The fingerprint is in the run's `approval_wanted` step, next to the tool, the arguments, the risk and the checks.
 Show those to the admin: they are approving exactly that.
 
+## The container image
+
+The image is `ghcr.io/debanjan0212/aegis-agents:<version>`, for amd64 and arm64. It is built on a base with no shell and no
+package manager, runs as user 65532, and needs no writable files, so run it with a read-only filesystem. A version is
+published once, when it reaches `main`, and never replaced. To publish a new one, raise `version` in `pyproject.toml`.
+
+```bash
+make image      # builds aegis-agents:local on your machine (needs Docker)
+```
+
+Inside a container it listens on this machine only until `AEGIS_ISSUER` is set, which means nothing outside the
+container can reach it. That is on purpose: without sign-in it must not be reachable.
+
 ## If something goes wrong
 
 | What you see | Why | What to do |
@@ -132,4 +145,3 @@ The prompt is a file, [`aegis_agents/prompts/ask.md`](aegis_agents/prompts/ask.m
 - **Answers arrive whole**, not word by word. Steps appear in the record as they happen.
 - **The other agents** from aegis-war-room (triage, planner, verifier and the rest) have not moved here yet.
 - **A different person must approve.** Today the admin who asked may approve their own change.
-- **A container image.** It comes with the cluster install in aegis-deploy.
